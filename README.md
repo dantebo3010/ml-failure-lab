@@ -138,6 +138,7 @@ See the [CSV walkthrough](docs/checking-your-split.md) for supplied examples, ex
 | [test-tuned-threshold](docs/cases/test-tuned-threshold.md) | Was the threshold chosen without the final test labels? | Tunes on validation, freezes it, then evaluates the test |
 | [restored-units](docs/cases/restored-units.md) | Is the reported error in the units the target was declared in? | Restores the transform first, then reports m^2 and m |
 | [skipped-predictions](docs/cases/skipped-predictions.md) | Does the reported accuracy describe the records the model skipped? | Reports coverage next to accuracy and matches predictions by record ID |
+| [auc-wrong-axis](docs/cases/auc-wrong-axis.md) | Is a ranking metric computed from a score for the positive class? | Selects the positive-class column before ranking |
 
 Run another case or print structured results:
 
