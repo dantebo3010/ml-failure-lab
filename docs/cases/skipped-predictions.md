@@ -16,7 +16,7 @@ The misleading report prints the accuracy over the answered records:
 4 correct / 4 answered = 100% accuracy
 ```
 
-That number is arithmetically true and useless as a headline: eight of the ten labels were never predicted. The correction reports the coverage next to it, and the accuracy over all records:
+That number is arithmetically true and useless as a headline: six of the ten records were never predicted. The correction reports the coverage next to it, and the accuracy over all records:
 
 ```text
 answered accuracy 100%   coverage 40%   accuracy over all records 40%
@@ -48,7 +48,7 @@ approach=fixed | answered_accuracy=1.0 | coverage=0.4 | overall_accuracy=0.4
 approach=fixed | answered_nothing={'coverage': 0.0, 'answered_accuracy': None}
 
 Requirement: Accuracy must be reported with the coverage it was computed over, and predictions must be matched to records by ID.
-The model answered 4 of 10 records and got all 4 right, so accuracy over answered records is 100% while coverage is 40% and accuracy over all records is 40%. The 100% is arithmetically true and useless as a headline: eight of the ten labels were never predicted. A model that answers nothing has 0% coverage and no accuracy at all (None, not 0% and not a division by zero), which is the limit of the same mistake.
+The model answered 4 of 10 records and got all 4 right, so accuracy over answered records is 100% while coverage is 40% and accuracy over all records is 40%. The 100% is arithmetically true and useless as a headline: six of the ten records were never predicted. A model that answers nothing has 0% coverage and no accuracy at all (None, not 0% and not a division by zero), which is the limit of the same mistake.
 
 Limit: The fixture is synthetic and perfectly correct on the answered records, so it shows the reporting gap, not how abstention trades accuracy for coverage. It does not cover selective-prediction risk curves or calibration.
 ```

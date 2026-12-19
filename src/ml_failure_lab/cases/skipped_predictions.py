@@ -102,8 +102,8 @@ def run() -> dict:
         "interpretation": (
             "The model answered 4 of 10 records and got all 4 right, so accuracy over "
             "answered records is 100% while coverage is 40% and accuracy over all records "
-            "is 40%. The 100% is arithmetically true and useless as a headline: eight of the "
-            "ten labels were never predicted. A model that answers nothing has 0% coverage "
+            "is 40%. The 100% is arithmetically true and useless as a headline: six of the "
+            "ten records were never predicted. A model that answers nothing has 0% coverage "
             "and no accuracy at all (None, not 0% and not a division by zero), which is the "
             "limit of the same mistake."
         ),
