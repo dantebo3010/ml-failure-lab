@@ -2,23 +2,38 @@
 
 ## Question and prerequisites
 
-Is a rankiIs AUC computed from a score for the positive class?
+Is a ranking metric computed from one score per record for the positive class? A classifier that outputs a probability per class gives a matrix, and averaging that matrix over the wrong axis destroys the ranking. You need basic NumPy indexing (`scores[:, 1]`, `scores.mean(axis=1)`) to follow this example.
 
-approach=bad | auc=0.5 | collapsed_scores=[0.5, 0.5, 0.5, 0.5]
-approach=fixed | auc=1.0 | positive_class_scores=[0.1, 0.2, 0.8, 0.9]
+## Original synthetic input
 
-Requirement: A ranking metric must be computed from one score per record for the positive class, never from a column average of per-class scores.
-The scores are an (n, 2) matrix: column 1 is P(class 1), the positive class. Averaging over axis 1 mixes the two class probabilities, and because they sum to 1 every record collapses to 0.5, so all records tie and AUC is exactly 0.5 -- indistinguishable from random ranking, while accuracy at a 0.5 threshold is a plausible-looking 50%. Selecting column 1 first preserves the ranking and gives AUC 1.0 for this perfectly separated fixture.
+Four records with true labels `[0, 0, 1, 1]` and a `(4, 2)` score matrix whose rows sum to 1:
 
-Limit: The fixture is perfectly separable, so the corrected AUC is 1.0 and the gap is maximal; a real model with overlapping scores would show a smaller difference. It shows one wrong axis on a binary matrix, not multiclass averaging or calibration.e classifier is perfect. The number looks like a plausible "no signal" result, and accuracy at a `0.5` threshold still reads 100%, so nothing else contradicts it.
+```text
+[[0.9, 0.1],
+ [0.8, 0.2],
+ [0.2, 0.8],
+ [0.1, 0.9]]
+```
 
-The correction selects the positive-class column first (`scores[:, 1]`):
+Column 0 is P(class 0) and column 1 is P(class 1). The fixture is perfectly separable, so the positive class has the higher score in every row. No model is trained and no dataset is needed.
+
+## Misleading operation and correction
+
+The misleading operation is passing `predict_proba(X).mean(axis=1)` to the AUC function. Because each row of a two-class probability matrix sums to 1, every row averages to exactly `0.5`:
+
+```text
+[0.5, 0.5, 0.5, 0.5]
+```
+
+With identical scores every positive/negative pair is a tie, so AUC is exactly `0.5`, the value of a random ranker, even though the classifier is perfect. The number looks like a plausible "no signal" result, and accuracy at a `0.5` threshold is a plausible-looking `50%` (every record is predicted positive, so half of the four labels match), so nothing else contradicts it.
+
+The correction selects the positive-class column first, `scores[:, 1]`:
 
 ```text
 [0.1, 0.2, 0.8, 0.9]
 ```
 
-Every positive outranks every negative, so AUC is `1.0`. The AUC here is the rank-based Mann-Whitney form, `(wins + 0.5 * ties) / pairs`, which is why a tie counts as one half.
+Every positive now outranks every negative, so AUC is `1.0`. The AUC here is the rank-based Mann-Whitney form, `(wins + 0.5 * ties) / pairs`, which is why a tie counts as one half.
 
 Averaging the two class columns is only meaningful when the matrix holds several *estimators* of the same quantity (an ensemble), never when it holds per-class probabilities.
 

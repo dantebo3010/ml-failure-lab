@@ -3,7 +3,8 @@
 The model predicts a probability per record, but the scores are stacked
 column-wise (one column per class) and the metric averages over the wrong
 axis, so every record gets the same score and AUC collapses to 0.5 while
-accuracy looks perfect. The correction picks the positive-class column first.
+accuracy at a 0.5 threshold is a plausible-looking 50%. The correction picks
+the positive-class column first.
 """
 
 import numpy as np

@@ -60,7 +60,7 @@ def test_verify_rejects_the_bad_approach_and_accepts_the_fixed_one():
 
 
 def test_fixture_returns_two_values():
-    # The third value was always discarded; the review asked for the honest shape.
+    # Two values only: the labels used to be returned twice and always discarded.
     assert len(auc_wrong_axis.fixture()) == 2
 
 
