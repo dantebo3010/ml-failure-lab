@@ -67,4 +67,4 @@ The `bad` row is the misleading number: an AUC of `0.5` from a model that separa
 
 ## Limits of this example
 
-The fixture is perfectly separable, which makes the gap maximal (`0.5` vs `1.0`); a real model with overlapping scores shows a smaller difference. It demonstrates one wrong axis on a binary matrix -- it does not cover multiclass averaging, calibration, or the case where the positive class is not the last column.
+What this case can and cannot establish is stated in the Limit line of the [Output](#output) section above; in short, it shows one wrong axis on a binary matrix and nothing about calibration, multiclass averaging, or a positive class that is not the last column.
