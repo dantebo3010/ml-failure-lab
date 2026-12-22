@@ -194,9 +194,7 @@ def check_split(
         *(["all classes in both splits"] if require_all_classes else []),
     ]
     failed_requirements = [
-        *(
-            ["new IDs"] if require_new_ids and shared else []
-        ),
+        *(["new IDs"] if require_new_ids and shared else []),
         *(
             ["new feature rows"]
             if require_new_features
@@ -204,16 +202,8 @@ def check_split(
             and feature_overlap["distinct_shared_rows"] > 0
             else []
         ),
-        *(
-            ["time order"]
-            if time_order and time_order["overlapping"]
-            else []
-        ),
-        *(
-            ["all classes in both splits"]
-            if require_all_classes and missing_somewhere
-            else []
-        ),
+        *(["time order"] if time_order and time_order["overlapping"] else []),
+        *(["all classes in both splits"] if require_all_classes and missing_somewhere else []),
     ]
     failed = bool(failed_requirements)
     report = {
