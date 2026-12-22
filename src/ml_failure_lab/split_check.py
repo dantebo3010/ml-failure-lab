@@ -140,11 +140,11 @@ def check_split(
     columns = [id_column, *features]
     if label_column is not None and (label_column in columns or label_column == time_column):
         raise ValueError("The label column must be its own column.")
-    train_rows, train_ids, _, train_counts, train_labels, latest_train, _ = read_rows(
+    train_rows, train_ids, _, train_counts, train_labels, latest_train, earliest_train = read_rows(
         train_path, columns, time_column, label_column, normalize_features
     )
-    test_rows, test_ids, test_id_counts, test_counts, test_labels, _, earliest_test = read_rows(
-        test_path, columns, time_column, label_column, normalize_features
+    (test_rows, test_ids, test_id_counts, test_counts, test_labels, latest_test, earliest_test) = (
+        read_rows(test_path, columns, time_column, label_column, normalize_features)
     )
     shared = train_ids & test_ids
     shared_id_rows = sum(test_id_counts[identifier] for identifier in shared)
@@ -165,8 +165,12 @@ def check_split(
     if time_column:
         time_order = {
             "column": time_column,
+            # All four bounds, so a one-day touch can be told apart from a
+            # test period entirely inside the training one.
+            "earliest_train": earliest_train.isoformat(),
             "latest_train": latest_train.isoformat(),
             "earliest_test": earliest_test.isoformat(),
+            "latest_test": latest_test.isoformat(),
             "overlapping": latest_train >= earliest_test,
         }
     label_distribution = None

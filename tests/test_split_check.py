@@ -1049,3 +1049,123 @@ def test_timestamp_outside_utc_range_reports_csv_location(tmp_path, stamp):
     test = write_csv(tmp_path / "test.csv", [("B", "2026-01-01")], header=("id", "time"))
     with pytest.raises(ValueError, match=r"train\.csv: unreadable timestamp .* at line 2"):
         check_split(train, test, "id", time_column="time")
+
+
+def test_time_order_reports_all_four_bounds(tmp_path):
+    header = ("source_id", "feature", "observed_at")
+    train = write_csv(
+        tmp_path / "train.csv",
+        [("train-1", "1", "2026-01-01"), ("train-2", "2", "2026-03-15T12:00:00Z")],
+        header=header,
+    )
+    test = write_csv(
+        tmp_path / "test.csv",
+        [("test-1", "3", "2026-04-01T08:00:00+02:00"), ("test-2", "4", "2026-05-01")],
+        header=header,
+    )
+
+    order = check_split(train, test, "source_id", time_column="observed_at")["time_order"]
+
+    assert order["earliest_train"] == "2026-01-01T00:00:00+00:00"
+    assert order["latest_train"] == "2026-03-15T12:00:00+00:00"
+    assert order["earliest_test"] == "2026-04-01T06:00:00+00:00"  # the +02:00 offset, in UTC
+    assert order["latest_test"] == "2026-05-01T00:00:00+00:00"
+    assert order["overlapping"] is False
+
+
+def test_time_order_reports_all_four_bounds_when_overlapping(tmp_path):
+    header = ("source_id", "feature", "observed_at")
+    train = write_csv(
+        tmp_path / "train.csv",
+        [("train-1", "1", "2026-01-01"), ("train-2", "2", "2026-06-01")],
+        header=header,
+    )
+    test = write_csv(
+        tmp_path / "test.csv",
+        [("test-1", "3", "2026-03-01"), ("test-2", "4", "2026-04-01")],
+        header=header,
+    )
+
+    order = check_split(train, test, "source_id", time_column="observed_at")["time_order"]
+
+    # The test period sits entirely inside the training period: the new keys
+    # are what tell that apart from a one-day touch.
+    assert order["overlapping"] is True
+    assert order["earliest_train"] == "2026-01-01T00:00:00+00:00"
+    assert order["latest_train"] == "2026-06-01T00:00:00+00:00"
+    assert order["earliest_test"] == "2026-03-01T00:00:00+00:00"
+    assert order["latest_test"] == "2026-04-01T00:00:00+00:00"
+    assert (
+        order["earliest_train"]
+        <= order["earliest_test"]
+        <= order["latest_test"]
+        <= order["latest_train"]
+    )
+
+
+def test_cli_prints_all_four_bounds_in_text_and_json(tmp_path):
+    header = ("source_id", "feature", "observed_at")
+    train = write_csv(
+        tmp_path / "train.csv",
+        [("train-1", "1", "2026-01-01"), ("train-2", "2", "2026-02-01")],
+        header=header,
+    )
+    test = write_csv(
+        tmp_path / "test.csv",
+        [("test-1", "3", "2026-03-01"), ("test-2", "4", "2026-04-01")],
+        header=header,
+    )
+    base = [
+        "check-split",
+        str(train),
+        str(test),
+        "--id-column",
+        "source_id",
+        "--time-column",
+        "observed_at",
+    ]
+
+    text = subprocess.run(
+        [sys.executable, "-m", "ml_failure_lab", *base], capture_output=True, text=True
+    )
+    assert "Earliest training time: 2026-01-01T00:00:00+00:00" in text.stdout
+    assert "Latest training time: 2026-02-01T00:00:00+00:00" in text.stdout
+    assert "Earliest test time: 2026-03-01T00:00:00+00:00" in text.stdout
+    assert "Latest test time: 2026-04-01T00:00:00+00:00" in text.stdout
+
+    as_json = subprocess.run(
+        [sys.executable, "-m", "ml_failure_lab", *base, "--json"], capture_output=True, text=True
+    )
+    order = json.loads(as_json.stdout)["time_order"]
+    assert set(order) == {
+        "column",
+        "earliest_train",
+        "latest_train",
+        "earliest_test",
+        "latest_test",
+        "overlapping",
+    }
+    assert order["latest_test"] == "2026-04-01T00:00:00+00:00"
+
+    # without --time-column none of the four bounds is printed
+    no_time = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "ml_failure_lab",
+            "check-split",
+            str(train),
+            str(test),
+            "--id-column",
+            "source_id",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    for label in (
+        "Earliest training time",
+        "Latest training time",
+        "Earliest test time",
+        "Latest test time",
+    ):
+        assert label not in no_time.stdout
